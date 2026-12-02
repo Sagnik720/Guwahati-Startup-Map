@@ -200,6 +200,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 }
 .nbtns{display:flex;gap:6px;align-items:center}
 .nf .nback{background:none;color:var(--tx);border:1px solid var(--bd)}
+.newsbtn{position:absolute;z-index:650;right:10px;top:var(--bh,100px);margin-top:10px;background:var(--bg);color:var(--tx);border:0;border-radius:999px;box-shadow:var(--sh);padding:8px 14px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.newsbtn b{background:var(--or);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px}
+@media(max-width:900px){.newsbtn{display:none!important}}
 </style></head><body>
 <div id="map"></div>
 
@@ -218,7 +221,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 </header>
 
 <aside id="news"><header><span>Latest news</span><button id="nx" aria-label="Close news">×</button></header><div id="nl"></div><div class="nf"><span id="np"></span><span class="nbtns"><button id="nb" class="nback">Back</button><button id="nn">Next</button></span></div></aside>
-<div class="roles" id="roles"><span>View employers</span><b id="rc">0</b><button id="rx" aria-label="Dismiss">×</button></div>
+<button id="newsbtn" class="newsbtn" style="display:none">News <b id="nc">0</b></button> <div class="roles" id="roles"><span>View employers</span><b id="rc">0</b><button id="rx" aria-label="Dismiss">×</button></div>
 <div class="bl"><button class="alerts" id="alerts">✉ Get job alerts</button><div class="sm" id="res"></div><div class="sm" id="credit"></div></div>
 <div id="grid"></div>
 <div class="theme"><button data-t="light" title="Light mode" aria-label="Light mode">☀</button><button data-t="dark" title="Dark mode" aria-label="Dark mode">☾</button></div>
@@ -317,11 +320,11 @@ const ago=d=>{const t=new Date(d);if(isNaN(t))return"";const h=(Date.now()-t)/36
 function drawNews(){
   const s=page*5,items=news.slice(s,s+5);
   $("nl").innerHTML=items.length?items.map(n=>`<a class="n" href="${esc(n.url)}" target="_blank" rel="noopener"><b>${esc(n.title)}</b><div><span class="ic" style="background:#${(((n.source||"?").charCodeAt(0)*2654435)%0xffffff|0x303030).toString(16).slice(0,6).padStart(6,"3")}">${esc((n.source||"?")[0])}</span>${esc(n.source)} · ${ago(n.date)}${n.tag?`<span class="chip">${esc(n.tag)}</span>`:""}</div></a>`).join(""):`<div class="empty">No news yet.`;
-  $("np").textContent=news.length?`${s+1}–${Math.min(s+5,news.length)} of ${news.length}`:"0 of 0";
+  $("nc").textContent=news.length;$("np").textContent=news.length?`${s+1}–${Math.min(s+5,news.length)} of ${news.length}`:"0 of 0";
   $("nn").style.display=news.length>5?"":"none";$("nb").style.display=page>0?"":"none";
 }
 $("nn").onclick=()=>{page=(page+1)*5>=news.length?0:page+1;drawNews()}; $("nb").onclick=()=>{page=Math.max(0,page-1);drawNews()};
-$("nx").onclick=()=>$("news").style.display="none";
+$("nx").onclick=()=>{$("news").style.display="none";$("newsbtn").style.display=""}; $("newsbtn").onclick=()=>{$("news").style.display="";$("newsbtn").style.display="none"};
 
 const list=()=>{const q=$("q").value.trim().toLowerCase();return rows.filter(r=>(!savedOn||saved.has(slug(r.name)))&&(!jobsOn||hiring(r))&&(!$("fType").value||r.type===$("fType").value)&&(!$("fArea").value||r.area===$("fArea").value)&&(!$("fStage").value||r.stage===$("fStage").value)&&(!$("fSector").value||r.sector===$("fSector").value)&&(!q||(r.name+" "+r.description+" "+r.sector+" "+r.area).toLowerCase().includes(q)))};
 function card(r){const w=/^https?:\/\//i.test(r.website)?`<p><a href="${esc(r.website)}" target="_blank" rel="noopener">Visit website</a></p>`:"";
