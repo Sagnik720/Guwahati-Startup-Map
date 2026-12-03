@@ -312,7 +312,7 @@ function load(){
 }
 function loadJobs(){if(!JOBS_URL)return;Papa.parse(JOBS_URL,{download:true,header:true,skipEmptyLines:true,transformHeader:h=>h.trim().toLowerCase(),complete:r=>{jobs=r.data.filter(j=>(j.company||"").trim()&&(j.title||"").trim());updateCounts();if(rows.length){render();showDetail()}}})}
 function loadNews(){
-  if(!NEWS_URL)return drawNews();
+  if(!NEWS_URL){if(!REVIEW_POST_URL)return drawNews();return fetch(REVIEW_POST_URL+"?t=news").then(r=>r.json()).then(a=>{news=a.filter(x=>x.title&&x.url);drawNews()}).catch(drawNews)}
   Papa.parse(NEWS_URL,{download:true,header:true,skipEmptyLines:true,transformHeader:h=>h.trim().toLowerCase(),
     complete:r=>{news=r.data.filter(x=>x.title&&x.url).sort((a,b)=>new Date(b.date)-new Date(a.date));drawNews()},error:drawNews});
 }
