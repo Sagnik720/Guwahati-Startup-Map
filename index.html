@@ -327,7 +327,7 @@ function drawNews(){
 $("nn").onclick=()=>{page=(page+1)*5>=news.length?0:page+1;drawNews()}; $("nb").onclick=()=>{page=Math.max(0,page-1);drawNews()};
 $("nx").onclick=()=>{$("news").style.display="none";$("newsbtn").style.display=""}; $("newsbtn").onclick=()=>{$("news").style.display="";$("newsbtn").style.display="none"};
 
-const list=()=>{const q=$("q").value.trim().toLowerCase();return rows.filter(r=>(!savedOn||saved.has(slug(r.name)))&&(!jobsOn||hiring(r))&&(!$("fType").value||r.type===$("fType").value)&&(!$("fArea").value||r.area===$("fArea").value)&&(!$("fStage").value||r.stage===$("fStage").value)&&(!$("fSector").value||r.sector===$("fSector").value)&&(!q||(r.name+" "+r.description+" "+r.sector+" "+r.area).toLowerCase().includes(q)))};
+const list=(raw)=>{const q=$("q").value.trim().toLowerCase();const f=u=>rows.filter(r=>(!savedOn||saved.has(slug(r.name)))&&(!jobsOn||hiring(r))&&(!$("fType").value||r.type===$("fType").value)&&(!$("fArea").value||r.area===$("fArea").value)&&(!$("fStage").value||r.stage===$("fStage").value)&&(!$("fSector").value||r.sector===$("fSector").value)&&(!u||!q||(r.name+" "+r.description+" "+r.sector+" "+r.area).toLowerCase().includes(q)));const a=f(true);return(a.length||raw||!q)?a:f(false)};
 function card(r){const w=/^https?:\/\//i.test(r.website)?`<p><a href="${esc(r.website)}" target="_blank" rel="noopener">Visit website</a></p>`:"";
   return `<h3>${esc(r.name)}</h3>${[r.type,r.sector,r.stage,r.area].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}${r.description?`<p>${esc(r.description)}</p>`:""}${r.address?`<p>${esc(r.address)}</p>`:""}${w}<p><a href="#company/${slug(r.name)}">View details</a></p>`}
 function render(){
@@ -419,12 +419,7 @@ signInModal=function(){
   if(!(window.google&&google.accounts)){g.innerHTML='<p class="mu">Loading Google sign-in…</p>';let n=0;const t=setInterval(()=>{n++;if(window.google&&google.accounts&&$("gbtn")){clearInterval(t);const had=window.rvAfter;_sim();if(had){$("sn").style.display=$("se").style.display=$("sgo").style.display="none";$("modal").querySelector(".mu").textContent="Sign in with Google to post your review."}}else if(n>20||!$("gbtn")){clearInterval(t);if($("gbtn"))$("gbtn").innerHTML='<p class="mu">Could not load Google. Check your connection or try another browser.</p>'}},500)}
 };
 let holdView=false,placeMark=null,placeTimer=null,lastFind=0;
-function placeHint(){
-  clearTimeout(placeTimer);
-  const q=$("q").value.trim();
-  if(!q)return;
-  placeTimer=setTimeout(()=>{if(rows.length&&!list().length)toast("No company found. Tap Search on your keyboard to find this place")},800);
-}
+function placeHint(){}
 function findPlace(){
   const q=$("q").value.trim();
   if(!q||Date.now()-lastFind<600)return;
