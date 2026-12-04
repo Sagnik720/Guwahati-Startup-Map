@@ -209,7 +209,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 
 <header class="bar" id="bar">
   <div class="brand"><svg width="17" height="22" viewBox="0 0 22 28"><path d="M11 0C5 0 .5 4.6.5 10.5.5 18 11 28 11 28s10.5-10 10.5-17.5C21.5 4.6 17 0 11 0z" fill="#ef4468"/><circle cx="11" cy="10.5" r="4" fill="#fff"/></svg><span id="title">Guwahati Startup Map</span></div>
-  <input id="q" type="search" placeholder="Search startups, sectors, areas…" aria-label="Search">
+  <input id="q" type="search" enterkeyhint="search" placeholder="Search startups, sectors, areas…" aria-label="Search">
   <select id="fType" aria-label="Type"><option value="">All types</option></select>
   <select id="fArea" aria-label="Area"><option value="">All areas</option></select>
   <select id="fStage" aria-label="Stage"><option value="">All stages</option></select>
@@ -418,30 +418,30 @@ signInModal=function(){
   if(/LinkedInApp|FBAN|FBAV|Instagram|Snapchat|Twitter|; wv\)/i.test(navigator.userAgent)){g.innerHTML='<p class="mu">Google sign-in is blocked inside this app. Tap the ⋯ menu and choose “Open in browser”, then try again.</p>';return}
   if(!(window.google&&google.accounts)){g.innerHTML='<p class="mu">Loading Google sign-in…</p>';let n=0;const t=setInterval(()=>{n++;if(window.google&&google.accounts&&$("gbtn")){clearInterval(t);const had=window.rvAfter;_sim();if(had){$("sn").style.display=$("se").style.display=$("sgo").style.display="none";$("modal").querySelector(".mu").textContent="Sign in with Google to post your review."}}else if(n>20||!$("gbtn")){clearInterval(t);if($("gbtn"))$("gbtn").innerHTML='<p class="mu">Could not load Google. Check your connection or try another browser.</p>'}},500)}
 };
-let holdView=false,placeMark=null;
-const km=(a,b,c,d)=>{const t=x=>x*Math.PI/180,h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
-function placeHint(){const q=$("q").value.trim();if(q.length>=3&&!list().length)$("res").textContent="No companies match. Press Enter to find “"+q+"” on the map"}
-async function findPlace(q){
-  q=q.trim();if(q.length<3)return;
-  const key="geo:"+q.toLowerCase();let hit=null;
-  try{hit=JSON.parse(store.get(key)||"null")}catch(e){}
-  if(!hit){
-    try{
-      const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=in&bounded=1&viewbox=91.45,26.40,92.05,25.95&q="+encodeURIComponent(q));
-      const a=await r.json();
-      hit=a[0]?{lat:+a[0].lat,lng:+a[0].lon,name:(a[0].name||q),bb:a[0].boundingbox.map(Number)}:{none:1};
-      store.set(key,JSON.stringify(hit));
-    }catch(e){return toast("Place search is unavailable right now")}
-  }
-  if(hit.none)return toast("Could not find “"+q+"” in Guwahati");
-  holdView=true;$("q").value="";$("q").blur();render();
-  if(placeMark)placeMark.remove();
-  placeMark=L.marker([hit.lat,hit.lng],{icon:L.divIcon({className:"",html:'<div class="plpin"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(map).bindTooltip(hit.name,{permanent:true,direction:"top",offset:[0,-10]});
-  const b=hit.bb;view("map");
-  if(b&&b.length===4&&(b[1]-b[0])>.002)map.flyToBounds([[b[0],b[2]],[b[1],b[3]]],{maxZoom:16,duration:1.2,padding:[40,40]});else map.flyTo([hit.lat,hit.lng],15,{duration:1.2});
-  const n=rows.filter(r=>r.lat!==null&&r.lng!==null&&km(hit.lat,hit.lng,r.lat,r.lng)<=3).length;
-  $("res").textContent=hit.name+": "+n+(n===1?" company":" companies")+" within 3 km";
+let holdView=false,placeMark=null,placeTimer=null,lastFind=0;
+function placeHint(){
+  clearTimeout(placeTimer);
+  const q=$("q").value.trim();
+  if(!q)return;
+  placeTimer=setTimeout(()=>{if(rows.length&&!list().length)toast("No company found. Tap Search on your keyboard to find this place")},800);
 }
-$("q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();findPlace($("q").value)}});
+function findPlace(){
+  const q=$("q").value.trim();
+  if(!q||Date.now()-lastFind<600)return;
+  lastFind=Date.now();
+  fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=in&bounded=1&viewbox=91.45,26.40,92.05,25.95&q="+encodeURIComponent(q+" Guwahati"))
+    .then(r=>r.json())
+    .then(a=>{
+      if(!a.length)return toast("Place not found in Guwahati");
+      const lat=+a[0].lat,lng=+a[0].lon;
+      holdView=true;view("map");
+      if(placeMark)placeMark.remove();
+      placeMark=L.marker([lat,lng],{icon:L.divIcon({className:"",html:'<div class="plpin"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(map).bindTooltip(a[0].display_name.split(",")[0]);
+      map.flyTo([lat,lng],15);
+    })
+    .catch(()=>toast("Could not search places"));
+}
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter"||e.keyCode===13){e.preventDefault();$("q").blur();findPlace()}});
+$("q").addEventListener("search",findPlace);
 load();loadJobs();loadNews();
 </script></body></html>
