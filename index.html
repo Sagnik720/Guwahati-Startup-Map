@@ -336,7 +336,7 @@ function drawNews(){
 $("nn").onclick=()=>{page=(page+1)*5>=news.length?0:page+1;drawNews()}; $("nb").onclick=()=>{page=Math.max(0,page-1);drawNews()};
 $("nx").onclick=()=>{$("news").style.display="none";$("newsbtn").style.display=""}; $("newsbtn").onclick=()=>{$("news").style.display="";$("newsbtn").style.display="none"};
 
-const list=(raw)=>{const q=holdView?"":$("q").value.trim().toLowerCase();const f=u=>rows.filter(r=>(!savedOn||saved.has(slug(r.name)))&&(!jobsOn||hiring(r))&&(!$("fType").value||r.type===$("fType").value)&&(!$("fArea").value||r.area===$("fArea").value)&&(!$("fStage").value||r.stage===$("fStage").value)&&(!$("fSector").value||r.sector===$("fSector").value)&&(!u||!q||(r.name+" "+r.description+" "+r.sector+" "+r.area).toLowerCase().includes(q)));const a=f(true);return(a.length||raw||!q)?a:f(false)};
+const list=(raw)=>{const q=holdView?"":$("q").value.trim().toLowerCase();const f=u=>rows.filter(r=>(!savedOn||saved.has(slug(r.name)))&&(!jobsOn||hiring(r))&&(!$("fType").value||r.type===$("fType").value)&&(!$("fArea").value||r.area===$("fArea").value)&&(!$("fStage").value||r.stage===$("fStage").value)&&(!$("fSector").value||r.sector===$("fSector").value)&&(!u||!q||_match(r,q)));const a=f(true);return(a.length||raw||!q)?a:f(false)};
 function card(r){const w=/^https?:\/\//i.test(r.website)?`<p><a href="${esc(r.website)}" target="_blank" rel="noopener">Visit website</a></p>`:"";
   return `<h3>${esc(r.name)}</h3>${[r.type,r.sector,r.stage,r.area].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}${r.description?`<p>${esc(r.description)}</p>`:""}${r.address?`<p>${esc(r.address)}</p>`:""}${w}<p><a href="#company/${slug(r.name)}">View details</a></p>`}
 function render(){
@@ -477,5 +477,39 @@ $("q").addEventListener("search",findPlace);
   };
 })();
 document.querySelector(".brand").onclick=()=>{location.href=location.pathname};
+const _st=w=>w.length>3?w.replace(/s$/,""):w;
+const _tok=s=>String(s).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(_st);
+const _STOP=new Set("in at for the a an of to and with near me show find companies company startups startup who is are".split(" ").map(_st));
+const _JOB=new Set("job jobs hiring hire careers career openings opening vacancies".split(" ").map(_st));
+const _FUND=new Set(["funded","funding","raised","investment"].map(_st));
+let _V=null;const _C={};
+const _vocab=()=>{if(_V&&_V.n===rows.length)return _V;const f=k=>[...new Set(rows.map(r=>r[k]).filter(Boolean))].map(v=>({k,v,t:_tok(v)})).filter(x=>x.t.length);_V={n:rows.length,a:[...f("sector"),...f("type"),...f("stage")]};return _V};
+const _parse=q=>{
+  const key=rows.length+"|"+q;if(_C[key])return _C[key];
+  let t=_tok(q);const cons=[];let job=false,fund=false;
+  _vocab().a.forEach(x=>{if(x.t.every(w=>t.includes(w))){cons.push(x);t=t.filter(w=>!x.t.includes(w))}});
+  t=t.filter(w=>{if(_JOB.has(w)){job=true;return false}if(_FUND.has(w)){fund=true;return false}return !_STOP.has(w)});
+  return _C[key]={cons,job,fund,t};
+};
+const _match=(r,q)=>{
+  const p=_parse(q),g={};
+  p.cons.forEach(x=>(g[x.k]=g[x.k]||[]).push(x));
+  for(const k in g)if(!g[k].some(x=>(r[k]||"").toLowerCase()===x.v.toLowerCase()))return false;
+  if(p.job&&!hiring(r))return false;
+  if(p.fund&&!r.funding)return false;
+  const hay=(r.name+" "+r.description+" "+r.sector+" "+r.area).toLowerCase();
+  return p.t.every(w=>hay.includes(w));
+};
+const dimL=L.layerGroup().addTo(map);
+const _r0=render;
+render=function(){
+  _r0();dimL.clearLayers();
+  const q=$("q").value.trim().toLowerCase();
+  if(holdView||!q||jobsOn||savedOn||$("fType").value||$("fArea").value||$("fStage").value||$("fSector").value)return;
+  const on=new Set(list().map(r=>r.name));
+  if(on.size===rows.length)return;
+  rows.forEach(r=>{if(r.lat!==null&&r.lng!==null&&!on.has(r.name))dimL.addLayer(L.circleMarker([r.lat,r.lng],{radius:6,weight:1,color:"#8a8a8a",fillColor:"#b5b5b5",fillOpacity:.45,opacity:.5,interactive:false}))});
+};
+["fType","fArea","fStage","fSector"].forEach(id=>$(id).onchange=render);
 load();loadJobs();loadNews();
 </script></body></html>
