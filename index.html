@@ -327,7 +327,7 @@ function drawNews(){
 $("nn").onclick=()=>{page=(page+1)*5>=news.length?0:page+1;drawNews()}; $("nb").onclick=()=>{page=Math.max(0,page-1);drawNews()};
 $("nx").onclick=()=>{$("news").style.display="none";$("newsbtn").style.display=""}; $("newsbtn").onclick=()=>{$("news").style.display="";$("newsbtn").style.display="none"};
 
-const list=(raw)=>{const q=$("q").value.trim().toLowerCase();const f=u=>rows.filter(r=>(!savedOn||saved.has(slug(r.name)))&&(!jobsOn||hiring(r))&&(!$("fType").value||r.type===$("fType").value)&&(!$("fArea").value||r.area===$("fArea").value)&&(!$("fStage").value||r.stage===$("fStage").value)&&(!$("fSector").value||r.sector===$("fSector").value)&&(!u||!q||(r.name+" "+r.sector).toLowerCase().includes(q)));const a=f(true);return(a.length||raw||!q)?a:f(false)};
+const list=(raw)=>{const q=$("q").value.trim().toLowerCase();const f=u=>rows.filter(r=>(!savedOn||saved.has(slug(r.name)))&&(!jobsOn||hiring(r))&&(!$("fType").value||r.type===$("fType").value)&&(!$("fArea").value||r.area===$("fArea").value)&&(!$("fStage").value||r.stage===$("fStage").value)&&(!$("fSector").value||r.sector===$("fSector").value)&&(!u||!q||(r.name+" "+r.description+" "+r.sector+" "+r.area).toLowerCase().includes(q)));const a=f(true);return(a.length||raw||!q)?a:f(false)};
 function card(r){const w=/^https?:\/\//i.test(r.website)?`<p><a href="${esc(r.website)}" target="_blank" rel="noopener">Visit website</a></p>`:"";
   return `<h3>${esc(r.name)}</h3>${[r.type,r.sector,r.stage,r.area].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}${r.description?`<p>${esc(r.description)}</p>`:""}${r.address?`<p>${esc(r.address)}</p>`:""}${w}<p><a href="#company/${slug(r.name)}">View details</a></p>`}
 function render(){
@@ -431,9 +431,9 @@ function findPlace(){
       const nm=x=>norm(x.name||x.display_name.split(",")[0]);
       const isArea=x=>x.category==="place"||x.category==="boundary";
       const h=a.find(x=>nm(x)===nq&&isArea(x))||a.find(x=>nm(x)===nq)||a.find(x=>isArea(x)&&nm(x).includes(nq));
-      if(!h)return toast("Could not find “"+q+"” in Guwahati");
+      if(!h){if(!list(true).length)toast("Could not find “"+q+"” in Guwahati");return}
       const lat=+h.lat,lng=+h.lon,b=(h.boundingbox||[]).map(Number);
-      holdView=true;view("map");
+      holdView=true;view("map");$("q").value="";$("q").blur();render();
       if(placeMark)placeMark.remove();
       placeMark=L.marker([lat,lng],{icon:L.divIcon({className:"",html:'<div class="plpin"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(map).bindTooltip(h.name||q,{permanent:true,direction:"top",offset:[0,-10]});
       if(b.length===4&&(b[1]-b[0])>.002)map.flyToBounds([[b[0],b[2]],[b[1],b[3]]],{maxZoom:16,duration:1.2,padding:[40,40]});else map.flyTo([lat,lng],15,{duration:1.2});
