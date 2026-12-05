@@ -204,12 +204,19 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 .newsbtn b{background:var(--or);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px}
 @media(max-width:900px){.newsbtn{display:none!important}}
 .plpin{width:22px;height:22px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 7px rgba(37,99,235,.25)}
+.qw{position:relative;flex:1 1 220px;min-width:160px;display:flex}
+.qw #q{flex:1;width:100%;padding-left:38px}
+.mic{position:absolute;left:5px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:50%;background:none;color:var(--mu);cursor:pointer;display:grid;place-items:center;padding:0}
+.mic:hover{color:var(--or)}
+.mic.on{background:var(--or);color:#fff;animation:micp 1s infinite}
+@keyframes micp{50%{box-shadow:0 0 0 6px rgba(242,86,29,.25)}}
+@media(max-width:640px){.qw{order:4;flex:1 1 90px;min-width:90px}}
 </style></head><body>
 <div id="map"></div>
 
 <header class="bar" id="bar">
   <div class="brand"><svg width="17" height="22" viewBox="0 0 22 28"><path d="M11 0C5 0 .5 4.6.5 10.5.5 18 11 28 11 28s10.5-10 10.5-17.5C21.5 4.6 17 0 11 0z" fill="#ef4468"/><circle cx="11" cy="10.5" r="4" fill="#fff"/></svg><span id="title">Guwahati Startup Map</span></div>
-  <input id="q" type="search" enterkeyhint="search" placeholder="Search startups, sectors, areas…" aria-label="Search">
+  <div class="qw"><input id="q" type="search" enterkeyhint="search" placeholder="Search startups, sectors, areas…" aria-label="Search"><button type="button" id="mic" class="mic" aria-label="Search by voice" title="Search by voice"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
   <select id="fType" aria-label="Type"><option value="">All types</option></select>
   <select id="fArea" aria-label="Area"><option value="">All areas</option></select>
   <select id="fStage" aria-label="Stage"><option value="">All stages</option></select>
@@ -442,5 +449,30 @@ function findPlace(){
 }
 $("q").addEventListener("keydown",e=>{if(e.key==="Enter"||e.keyCode===13){e.preventDefault();$("q").blur();findPlace()}});
 $("q").addEventListener("search",findPlace);
+(function(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=$("mic");
+  const inApp=/LinkedInApp|FBAN|FBAV|Instagram|Snapchat|Twitter|; wv\)/i.test(navigator.userAgent);
+  const touch=matchMedia("(pointer:coarse)").matches;
+  let rec=null;
+  const fallback=()=>{
+    $("q").focus();
+    toast(inApp?"Voice is blocked in this app. Open the site in Chrome or Safari":touch?"Tap the mic on your keyboard to speak":"Voice search isn't supported here. Try Chrome, Edge or Safari");
+  };
+  mic.onclick=()=>{
+    if(!SR||inApp){fallback();return}
+    if(rec){rec.stop();return}
+    rec=new SR();rec.lang="en-IN";rec.interimResults=false;rec.maxAlternatives=1;
+    mic.classList.add("on");
+    rec.onresult=e=>{
+      const t=e.results[0][0].transcript.trim().replace(/[.?!,]+$/,"");
+      $("q").value=t;
+      $("q").dispatchEvent(new Event("input"));
+      findPlace();
+    };
+    rec.onerror=e=>{toast(e.error==="not-allowed"?"Allow microphone access to search by voice":"Could not hear that, try again")};
+    rec.onend=()=>{mic.classList.remove("on");rec=null};
+    try{rec.start()}catch(e){mic.classList.remove("on");rec=null;fallback()}
+  };
+})();
 load();loadJobs();loadNews();
 </script></body></html>
