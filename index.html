@@ -212,6 +212,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 @keyframes micp{50%{box-shadow:0 0 0 6px rgba(242,86,29,.25)}}
 @media(max-width:640px){.qw{order:4;flex:1 1 90px;min-width:90px}}
 @media(min-width:641px){.mbox{max-height:85vh;overflow-y:auto}}
+.brand{cursor:pointer;-webkit-tap-highlight-color:transparent}
 </style></head><body>
 <div id="map"></div>
 
@@ -475,5 +476,6 @@ $("q").addEventListener("search",findPlace);
     try{rec.start()}catch(e){mic.classList.remove("on");rec=null;fallback()}
   };
 })();
+document.querySelector(".brand").onclick=()=>{location.href=location.pathname};
 load();loadJobs();loadNews();
 </script></body></html>
