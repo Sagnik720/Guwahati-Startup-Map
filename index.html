@@ -484,19 +484,23 @@ const _JOB=new Set("job jobs hiring hire careers career openings opening vacanci
 const _FUND=new Set(["funded","funding","raised","investment"].map(_st));
 let _V=null;const _C={};
 const _vocab=()=>{if(_V&&_V.n===rows.length)return _V;const f=k=>[...new Set(rows.map(r=>r[k]).filter(Boolean))].map(v=>({k,v,t:_tok(v)})).filter(x=>x.t.length);_V={n:rows.length,a:[...f("sector"),...f("type"),...f("stage")]};return _V};
+const NEAR=/\b(near\s*me|near\s*by|nearby|around\s*me|close\s*to\s*me|nearest)\b/i;
+let _pos=null,_me=null;
+const _km=(a,b,c,d)=>{const t=x=>x*Math.PI/180,h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
 const _parse=q=>{
   const key=rows.length+"|"+q;if(_C[key])return _C[key];
-  let t=_tok(q);const cons=[];let job=false,fund=false;
+  const near=NEAR.test(q);let t=_tok(q.replace(NEAR," "));const cons=[];let job=false,fund=false;
   _vocab().a.forEach(x=>{if(x.t.every(w=>t.includes(w))){cons.push(x);t=t.filter(w=>!x.t.includes(w))}});
   t=t.filter(w=>{if(_JOB.has(w)){job=true;return false}if(_FUND.has(w)){fund=true;return false}return !_STOP.has(w)});
-  return _C[key]={cons,job,fund,t};
+  return _C[key]={cons,job,fund,t,near};
 };
 const _match=(r,q)=>{
   const p=_parse(q),g={};
   p.cons.forEach(x=>(g[x.k]=g[x.k]||[]).push(x));
   for(const k in g)if(!g[k].some(x=>(r[k]||"").toLowerCase()===x.v.toLowerCase()))return false;
-  if(p.job&&!hiring(r))return false;
+  if(p.job&&!(hiring(r)||r.careers))return false;
   if(p.fund&&!r.funding)return false;
+  if(p.near&&_pos&&(r.lat===null||_km(_pos.lat,_pos.lng,r.lat,r.lng)>8))return false;
   const hay=(r.name+" "+r.description+" "+r.sector+" "+r.area).toLowerCase();
   return p.t.every(w=>hay.includes(w));
 };
@@ -511,5 +515,25 @@ render=function(){
   rows.forEach(r=>{if(r.lat!==null&&r.lng!==null&&!on.has(r.name))dimL.addLayer(L.circleMarker([r.lat,r.lng],{radius:6,weight:1,color:"#8a8a8a",fillColor:"#b5b5b5",fillOpacity:.45,opacity:.5,interactive:false}))});
 };
 ["fType","fArea","fStage","fSector"].forEach(id=>$(id).onchange=render);
+function locate(){
+  const done=()=>{
+    render();
+    const pts=list().filter(r=>r.lat!==null&&r.lng!==null).map(r=>[r.lat,r.lng]).concat([[_pos.lat,_pos.lng]]);
+    map.fitBounds(L.latLngBounds(pts).pad(.2),{maxZoom:15});
+    if(_me)_me.remove();
+    _me=L.marker([_pos.lat,_pos.lng],{icon:L.divIcon({className:"",html:'<div class="plpin"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(map).bindTooltip("You are here");
+  };
+  if(_pos)return done();
+  if(!navigator.geolocation)return toast("Location isn't available on this device");
+  navigator.geolocation.getCurrentPosition(p=>{
+    _pos={lat:p.coords.latitude,lng:p.coords.longitude};
+    if(_km(_pos.lat,_pos.lng,26.1445,91.7362)>60){_pos=null;return toast("You seem to be outside Guwahati")}
+    done();
+  },()=>toast("Allow location to find places near you"),{timeout:8000,maximumAge:300000});
+}
+const _fp0=findPlace;
+findPlace=function(){if(NEAR.test($("q").value)){locate();return}_fp0()};
+$("q").removeEventListener("search",_fp0);
+$("q").addEventListener("search",()=>findPlace());
 load();loadJobs();loadNews();
 </script></body></html>
