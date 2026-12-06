@@ -215,6 +215,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 .brand{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;width:22px;height:22px;margin-left:6px;cursor:pointer;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Ccircle cx='11' cy='11' r='11' fill='gray' fill-opacity='.55'/%3E%3Cpath d='M7 7l8 8M15 7l-8 8' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
 @media(max-width:640px){#q::-webkit-search-cancel-button{width:26px;height:26px}}
+#tour{position:fixed;z-index:1200;left:0;right:0;margin:0 auto;bottom:90px;width:min(340px,calc(100% - 28px));background:var(--bg);color:var(--tx);border-radius:16px;box-shadow:var(--sh);padding:16px 18px;animation:up .3s ease}
+.tourhl{outline:3px solid var(--or)!important;outline-offset:3px;animation:tourp 1.2s infinite}
+@keyframes tourp{50%{box-shadow:0 0 0 8px rgba(242,86,29,.25)}}
 </style></head><body>
 <div id="map"></div>
 
@@ -416,7 +419,7 @@ function reviewsModal(){
 function loadReviews(){fetch(REVIEW_POST_URL).then(r=>r.json()).then(a=>{reviews=a.map(x=>({name:String(x.name||"Visitor").trim(),rating:Math.round(Number(x.rating)),comment:String(x.comment||"").trim(),date:String(x.date||"").slice(0,10)})).filter(x=>x.rating>=1&&x.rating<=5);updateRating()}).catch(updateRating)}
 loadReviews();
 setTimeout(()=>{try{
-  if(getComputedStyle($("modal")).display!=="none")return;
+  if(window.tourOn||getComputedStyle($("modal")).display!=="none")return;
   if(Date.now()-Number(store.get("rvSeen")||0)<6048e5)return;
   if(Date.now()-Number(store.get("reviewedAt")||0)<6048e5)return;
   store.set("rvSeen",String(Date.now()));
@@ -537,5 +540,33 @@ const _fp0=findPlace;
 findPlace=function(){if(NEAR.test($("q").value)){locate();return}_fp0()};
 $("q").removeEventListener("search",_fp0);
 $("q").addEventListener("search",()=>findPlace());
+(function(){
+  if(store.get("tourDone")||store.get("rvSeen")||store.get("user")||store.get("reviewedAt")||store.get("gcred"))return;
+  const S=[
+    {t:"Welcome to Guwahati Startup Map",d:"A map-based job hunting site for Guwahati. Find startups, employers and incubators near you, and see who is hiring. Want a quick tour?",ok:"Show me around",no:"No thanks"},
+    {el:"#q",t:"Search",d:"Type a company, a sector or a place. Try “software jobs” or “jobs near me”, or tap the mic to speak."},
+    {el:".seg",t:"Map or Grid",d:"Switch to Grid to browse every company as a card."},
+    {el:"#jobs",t:"Who is hiring",d:"Tap to see only companies with jobs."},
+    {el:"#news",t:"Northeast news",d:"Latest startup and business news from the region."}
+  ].filter(s=>!s.el||(()=>{const e=document.querySelector(s.el);return e&&getComputedStyle(e).display!=="none"&&e.offsetParent!==null})());
+  let i=0,card=null;
+  const clear=()=>document.querySelectorAll(".tourhl").forEach(e=>e.classList.remove("tourhl"));
+  const end=()=>{clear();if(card)card.remove();store.set("tourDone","1");window.tourOn=false;document.removeEventListener("keydown",esc)};
+  const esc=e=>{if(e.key==="Escape")end()};
+  const show=()=>{
+    clear();const s=S[i],first=i===0,last=i===S.length-1;
+    if(s.el)document.querySelector(s.el).classList.add("tourhl");
+    card.innerHTML='<b style="font-size:16px">'+s.t+'</b><p class="mu" style="margin:6px 0 12px">'+s.d+'</p><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="mu" style="margin:0;font-size:12px">'+(first?"":i+" of "+(S.length-1))+'</span><span style="display:flex;align-items:center"><button class="mx" id="tskip" style="width:auto;margin:0 12px 0 0">'+(first?s.no:"Skip")+'</button><button class="mbtn" id="tnext" style="width:auto;margin:0;padding:9px 18px">'+(first?s.ok:last?"Done":"Next")+'</button></span></div>';
+    $("tskip").onclick=end;
+    $("tnext").onclick=()=>{if(last)end();else{i++;show()}};
+  };
+  setTimeout(()=>{
+    if(getComputedStyle($("modal")).display!=="none"||store.get("tourDone"))return;
+    window.tourOn=true;
+    card=document.createElement("div");card.id="tour";document.body.appendChild(card);
+    document.addEventListener("keydown",esc);
+    show();
+  },1500);
+})();
 load();loadJobs();loadNews();
 </script></body></html>
